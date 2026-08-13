@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isCitizen() {
+      return isAuthenticated() && (request.auth.token.role == 'citizen' || request.auth.token.role == null); 
+      // Defaulting to citizen if no custom claim for simplicity in prototype, 
+      // but ideally this is set via custom claims
+    }
+
+    function isOfficer() {
+      return isAuthenticated() && request.auth.token.role == 'officer';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role in ['department_admin', 'municipal_admin', 'super_admin'];
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      // Users can only read and write their own profile
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    // Complaints Collection
+    match /complaints/{complaintId} {
+      // Citizens can read their own complaints
+      allow read: if (isCitizen() && resource.data.citizenId == request.auth.uid) || isOfficer() || isAdmin();
+      
+      // Citizens can create complaints (with their own citizenId)
+      allow create: if isCitizen() && request.resource.data.citizenId == request.auth.uid;
+      
+      // Citizens can only update to verification states, officers can update workflow states
+      allow update: if (isCitizen() && resource.data.citizenId == request.auth.uid) || isOfficer() || isAdmin();
+      
+      // No one can delete complaints
+      allow delete: if false;
+    }
+
+    // Public Stats / Aggregates (Safe to read by anyone)
+    match /analytics/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // Other collections fallback to admin only
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

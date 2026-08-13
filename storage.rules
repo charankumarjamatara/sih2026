@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isOfficerOrAdmin() {
+      return request.auth.token.role in ['officer', 'department_admin', 'municipal_admin', 'super_admin'];
+    }
+
+    // Match path for complaint evidence
+    match /complaints/{complaintId}/images/{fileName} {
+      // Anyone authenticated can read (in a real app, you might restrict to owner/officer)
+      // For this prototype, if you have the complaint URL, you can view the image
+      allow read: if isAuthenticated();
+      
+      // Only authenticated users can upload, file must be image, under 10MB
+      allow write: if isAuthenticated() 
+                   && request.resource.contentType.matches('image/.*')
+                   && request.resource.size < 10 * 1024 * 1024; 
+    }
+    
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

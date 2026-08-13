@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-primary: #0B3D91;
+  --color-brand-secondary: #087F8C;
+  --color-brand-accent: #14B8A6;
+  --color-brand-background: #F7FAFC;
+  --color-brand-surface: #FFFFFF;
+  --color-brand-text: #0F172A;
+  --color-brand-text-secondary: #475569;
+  --color-brand-success: #15803D;
+  --color-brand-warning: #D97706;
+  --color-brand-critical: #DC2626;
+  
+  --font-sans: 'Inter', 'Noto Sans Telugu', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-brand-background text-brand-text font-sans antialiased;
+  }
+}
